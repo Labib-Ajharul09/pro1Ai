@@ -1,0 +1,3067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="NullShield — Zero Trust Cybersecurity Platform. Enterprise-grade threat detection, incident response, and real-time intelligence.">
+<title>NullShield | Zero Trust Cybersecurity Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN TOKENS
+   ═══════════════════════════════════════════ */
+:root {
+  --bg-base:        #080B0F;
+  --bg-surface:     #0D1117;
+  --bg-card:        #111820;
+  --accent-green:   #00FF94;
+  --accent-cyan:    #00CFFF;
+  --accent-red:     #FF3B3B;
+  --accent-yellow:  #FFD93D;
+  --text-primary:   #E8EDF2;
+  --text-muted:     #4A5568;
+  --border:         #1E2A38;
+  --glow-green:     0 0 20px rgba(0,255,148,0.4);
+  --glow-cyan:      0 0 20px rgba(0,207,255,0.4);
+  --glow-red:       0 0 20px rgba(255,59,59,0.4);
+  --font-mono:      'JetBrains Mono', monospace;
+  --font-body:      'Syne', sans-serif;
+  --radius:         6px;
+  --transition:     all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+   ═══════════════════════════════════════════ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; border: none; background: none; font-family: inherit; }
+ul { list-style: none; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-base); }
+::-webkit-scrollbar-thumb { background: var(--accent-green); border-radius: 3px; }
+
+/* ═══════════════════════════════════════════
+   SCANLINE OVERLAY
+   ═══════════════════════════════════════════ */
+.scanline-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,255,148,0.015) 2px,
+    rgba(0,255,148,0.015) 4px
+  );
+}
+
+.scanline-sweep {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 4px;
+  background: linear-gradient(90deg, transparent, rgba(0,255,148,0.3), transparent);
+  z-index: 9998;
+  pointer-events: none;
+  animation: scanSweep 4s linear infinite;
+}
+
+@keyframes scanSweep {
+  0% { top: -4px; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { top: 100vh; opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════
+   NAVIGATION
+   ═══════════════════════════════════════════ */
+#navbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  padding: 0 2rem;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: var(--transition);
+  transform: translateY(-100%);
+  animation: navSlideDown 0.6s 0.2s forwards;
+  border-bottom: 1px solid transparent;
+}
+
+#navbar.scrolled {
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  background: rgba(8,11,15,0.85);
+  border-bottom: 1px solid rgba(0,255,148,0.15);
+  box-shadow: 0 1px 30px rgba(0,255,148,0.05);
+}
+
+@keyframes navSlideDown {
+  to { transform: translateY(0); }
+}
+
+.nav-logo {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--accent-green);
+  letter-spacing: -0.5px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.nav-logo .cursor-blink {
+  animation: blink 1s step-end infinite;
+  color: var(--accent-green);
+  font-weight: 300;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+.nav-links {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+}
+
+.nav-link {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  transition: var(--transition);
+  position: relative;
+  padding: 0.25rem 0;
+  letter-spacing: 0.5px;
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: -2px; left: 0;
+  width: 0; height: 1px;
+  background: var(--accent-green);
+  transition: width 0.3s ease;
+}
+
+.nav-link:hover {
+  color: var(--accent-green);
+}
+
+.nav-link:hover::after {
+  width: 100%;
+}
+
+.nav-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.btn-ghost {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  padding: 0.5rem 1.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  transition: var(--transition);
+}
+
+.btn-ghost:hover {
+  border-color: var(--accent-green);
+  color: var(--accent-green);
+  box-shadow: var(--glow-green);
+}
+
+.btn-primary {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  padding: 0.55rem 1.4rem;
+  background: var(--accent-green);
+  color: var(--bg-base);
+  border-radius: var(--radius);
+  font-weight: 600;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary:hover {
+  box-shadow: var(--glow-green);
+  transform: translateY(-1px);
+}
+
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.6s;
+}
+
+.btn-primary:hover::after {
+  transform: translateX(100%);
+}
+
+/* Mobile hamburger */
+.hamburger {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  z-index: 1001;
+}
+
+.hamburger span {
+  width: 24px; height: 2px;
+  background: var(--text-primary);
+  transition: var(--transition);
+}
+
+.mobile-menu {
+  display: none;
+  position: fixed;
+  top: 72px; left: 0; right: 0;
+  background: rgba(8,11,15,0.97);
+  backdrop-filter: blur(20px);
+  padding: 2rem;
+  flex-direction: column;
+  gap: 1.5rem;
+  border-bottom: 1px solid var(--border);
+  z-index: 999;
+}
+
+.mobile-menu.active {
+  display: flex;
+}
+
+@media (max-width: 900px) {
+  .nav-links, .nav-actions { display: none; }
+  .hamburger { display: flex; }
+  .mobile-menu .nav-link { font-size: 1.1rem; color: var(--text-primary); }
+}
+
+/* ═══════════════════════════════════════════
+   HERO SECTION
+   ═══════════════════════════════════════════ */
+#hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 6rem 2rem 4rem;
+}
+
+#hero-canvas {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+}
+
+.hex-grid-bg {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  opacity: 0.08;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='52'%3E%3Cpath d='M30 0L60 15v22L30 52 0 37V15z' fill='none' stroke='%2300FF94' stroke-width='0.5'/%3E%3C/svg%3E");
+  background-size: 60px 52px;
+  animation: hexDrift 20s linear infinite;
+}
+
+@keyframes hexDrift {
+  0% { background-position: 0 0; }
+  100% { background-position: 60px 52px; }
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  max-width: 900px;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid rgba(0,255,148,0.2);
+  border-radius: 50px;
+  color: var(--accent-green);
+  background: rgba(0,255,148,0.05);
+  margin-bottom: 2rem;
+  opacity: 0;
+  animation: fadeInUp 0.6s 0.3s forwards;
+}
+
+.hero-badge .pulse-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.5); }
+}
+
+.hero-headline {
+  font-family: var(--font-body);
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 1.5rem;
+  letter-spacing: -1px;
+}
+
+.hero-headline .word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(40px);
+}
+
+.hero-headline .word.visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.hero-headline .accent-text {
+  background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-sub {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+  min-height: 1.6em;
+}
+
+.hero-sub .typewriter-text {
+  color: var(--accent-cyan);
+  border-right: 2px solid var(--accent-cyan);
+  padding-right: 3px;
+  animation: blink 0.8s step-end infinite;
+}
+
+.hero-counter {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--accent-green);
+  margin-bottom: 2.5rem;
+  opacity: 0;
+  animation: fadeInUp 0.6s 1s forwards;
+}
+
+.hero-counter .count-num {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.hero-ctas {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.hero-ctas .btn-primary,
+.hero-ctas .btn-ghost {
+  padding: 0.8rem 2rem;
+  font-size: 0.95rem;
+  opacity: 0;
+  transform: scale(0);
+  animation: springIn 0.6s 1.2s forwards;
+}
+
+.hero-ctas .btn-ghost {
+  animation-delay: 1.35s;
+}
+
+@keyframes springIn {
+  0% { opacity: 0; transform: scale(0); }
+  60% { transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.scroll-indicator {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  opacity: 0;
+  animation: fadeInUp 0.6s 2s forwards;
+}
+
+.scroll-indicator span {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.scroll-arrow {
+  width: 20px; height: 20px;
+  border-right: 2px solid var(--accent-green);
+  border-bottom: 2px solid var(--accent-green);
+  transform: rotate(45deg);
+  animation: bounceDown 2s infinite;
+}
+
+@keyframes bounceDown {
+  0%, 100% { transform: rotate(45deg) translate(0,0); opacity: 1; }
+  50% { transform: rotate(45deg) translate(5px,5px); opacity: 0.5; }
+}
+
+/* Radar container */
+.radar-container {
+  position: absolute;
+  right: -5%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 400px; height: 400px;
+  opacity: 0;
+  animation: fadeIn 1s 1.5s forwards;
+  pointer-events: none;
+}
+
+@keyframes fadeIn {
+  to { opacity: 0.5; }
+}
+
+#radar-canvas {
+  width: 100%; height: 100%;
+}
+
+@media (max-width: 900px) {
+  .radar-container { display: none; }
+}
+
+/* ═══════════════════════════════════════════
+   THREAT TICKER
+   ═══════════════════════════════════════════ */
+#threat-ticker {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  padding: 0.75rem 0;
+  position: relative;
+}
+
+.ticker-track {
+  display: flex;
+  gap: 3rem;
+  animation: tickerScroll 30s linear infinite;
+  width: max-content;
+}
+
+.ticker-item {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ticker-item .dot-red { color: var(--accent-red); }
+.ticker-item .dot-yellow { color: var(--accent-yellow); }
+.ticker-item .dot-green { color: var(--accent-green); }
+
+@keyframes tickerScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* ═══════════════════════════════════════════
+   SECTION COMMON
+   ═══════════════════════════════════════════ */
+.section {
+  padding: 6rem 2rem;
+  max-width: 1280px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--accent-green);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.section-label::before {
+  content: '//';
+  opacity: 0.5;
+}
+
+.section-title {
+  font-family: var(--font-body);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 700;
+  margin-bottom: 1rem;
+  letter-spacing: -0.5px;
+}
+
+.section-desc {
+  color: var(--text-muted);
+  max-width: 600px;
+  margin-bottom: 3rem;
+  font-size: 1.05rem;
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ═══════════════════════════════════════════
+   THREAT INTEL SECTION
+   ═══════════════════════════════════════════ */
+#threat-intel {
+  background: var(--bg-surface);
+  padding: 6rem 2rem;
+}
+
+.threat-intel-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.threat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+@media (max-width: 800px) {
+  .threat-grid { grid-template-columns: 1fr; }
+}
+
+.world-map-container {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2rem;
+  overflow: hidden;
+  min-height: 300px;
+}
+
+.world-map-container::before {
+  content: 'GLOBAL THREAT MAP';
+  position: absolute;
+  top: 1rem; left: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--accent-green);
+  letter-spacing: 2px;
+}
+
+#world-map-canvas {
+  width: 100%;
+  height: 280px;
+}
+
+.threat-chart-container {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2rem;
+  position: relative;
+}
+
+.threat-chart-container::before {
+  content: 'THREAT VOLUME — LAST 24H';
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--accent-cyan);
+  letter-spacing: 2px;
+}
+
+.threat-chart-container canvas {
+  margin-top: 1rem;
+}
+
+/* ═══════════════════════════════════════════
+   PLATFORM DASHBOARD
+   ═══════════════════════════════════════════ */
+#platform {
+  padding: 6rem 2rem;
+}
+
+.platform-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.dashboard-card {
+  background: rgba(17,24,32,0.6);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s ease;
+  transform-style: preserve-3d;
+  perspective: 1000px;
+}
+
+.dashboard-card .card-scanline {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+  animation: dashScanline 5s linear infinite;
+  opacity: 0.5;
+}
+
+@keyframes dashScanline {
+  0% { top: 0; }
+  100% { top: 100%; }
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 900px) {
+  .dash-grid { grid-template-columns: 1fr; }
+}
+
+.dash-panel {
+  background: rgba(8,11,15,0.6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+.dash-panel-title {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.alert-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(8,11,15,0.4);
+  border-radius: 4px;
+  border-left: 2px solid;
+}
+
+.alert-item.critical { border-color: var(--accent-red); }
+.alert-item.warning { border-color: var(--accent-yellow); }
+.alert-item.info { border-color: var(--accent-cyan); }
+
+.alert-item .status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  animation: blink 1.5s infinite;
+}
+
+.alert-item.critical .status-dot { background: var(--accent-red); }
+.alert-item.warning .status-dot { background: var(--accent-yellow); }
+.alert-item.info .status-dot { background: var(--accent-cyan); }
+
+.meter-container {
+  margin-bottom: 1rem;
+}
+
+.meter-label {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+}
+
+.meter-bar {
+  height: 6px;
+  background: rgba(30,42,56,0.5);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 1.5s ease;
+  width: 0;
+}
+
+.meter-fill.green { background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan)); }
+.meter-fill.cyan { background: linear-gradient(90deg, var(--accent-cyan), #6366f1); }
+.meter-fill.yellow { background: linear-gradient(90deg, var(--accent-yellow), #F97316); }
+
+/* ═══════════════════════════════════════════
+   SERVICES SECTION
+   ═══════════════════════════════════════════ */
+#services {
+  background: var(--bg-surface);
+  padding: 6rem 2rem;
+}
+
+.services-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+@media (max-width: 900px) {
+  .services-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) {
+  .services-grid { grid-template-columns: 1fr; }
+}
+
+.service-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 2rem;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transform-style: preserve-3d;
+}
+
+.service-card:hover {
+  transform: translateY(-8px);
+  border-color: var(--accent-green);
+  box-shadow: var(--glow-green);
+}
+
+.service-card .card-front,
+.service-card .card-back {
+  transition: transform 0.6s ease;
+  backface-visibility: hidden;
+}
+
+.service-card .card-back {
+  position: absolute;
+  inset: 0;
+  padding: 2rem;
+  transform: rotateY(180deg);
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.service-card.flipped .card-front {
+  transform: rotateY(180deg);
+}
+
+.service-card.flipped .card-back {
+  transform: rotateY(0);
+}
+
+.service-icon {
+  width: 48px; height: 48px;
+  border-radius: 10px;
+  background: rgba(0,255,148,0.08);
+  border: 1px solid rgba(0,255,148,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+  color: var(--accent-green);
+  transition: var(--transition);
+}
+
+.service-card:hover .service-icon {
+  background: rgba(0,255,148,0.15);
+  transform: rotate(360deg);
+  transition: transform 0.8s ease;
+}
+
+.service-card h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.service-card p {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-bottom: 1.25rem;
+  line-height: 1.5;
+}
+
+.service-link {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent-green);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: var(--transition);
+}
+
+.service-link:hover {
+  gap: 0.8rem;
+}
+
+.card-back h4 {
+  font-size: 1rem;
+  margin-bottom: 1rem;
+  color: var(--accent-green);
+  font-family: var(--font-mono);
+}
+
+.card-back ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.card-back li {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  padding-left: 1rem;
+  position: relative;
+}
+
+.card-back li::before {
+  content: '▸';
+  position: absolute;
+  left: 0;
+  color: var(--accent-green);
+}
+
+/* ═══════════════════════════════════════════
+   TRUST / SOCIAL PROOF
+   ═══════════════════════════════════════════ */
+#trust {
+  padding: 6rem 2rem;
+}
+
+.trust-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.logo-carousel {
+  overflow: hidden;
+  margin: 3rem 0;
+  position: relative;
+}
+
+.logo-carousel::before,
+.logo-carousel::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 100px;
+  z-index: 2;
+}
+
+.logo-carousel::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--bg-base), transparent);
+}
+
+.logo-carousel::after {
+  right: 0;
+  background: linear-gradient(90deg, transparent, var(--bg-base));
+}
+
+.logo-track {
+  display: flex;
+  gap: 3rem;
+  animation: logoScroll 25s linear infinite;
+  width: max-content;
+}
+
+.logo-item {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  padding: 1rem 2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  white-space: nowrap;
+  opacity: 0.5;
+  transition: var(--transition);
+}
+
+.logo-item:hover {
+  opacity: 1;
+  border-color: var(--accent-green);
+}
+
+@keyframes logoScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.compliance-badges {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 3rem;
+}
+
+.badge {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--accent-cyan);
+  background: rgba(0,207,255,0.05);
+  position: relative;
+  cursor: default;
+  transition: var(--transition);
+}
+
+.badge:hover {
+  border-color: var(--accent-cyan);
+  box-shadow: var(--glow-cyan);
+}
+
+.badge .tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  font-size: 0.7rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.badge:hover .tooltip {
+  opacity: 1;
+}
+
+.testimonial-carousel {
+  max-width: 700px;
+  margin: 0 auto 3rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.testimonial-track {
+  display: flex;
+  transition: transform 0.5s ease;
+}
+
+.testimonial-slide {
+  min-width: 100%;
+  padding: 2rem;
+  text-align: center;
+}
+
+.testimonial-slide blockquote {
+  font-size: 1.1rem;
+  font-style: italic;
+  color: var(--text-primary);
+  margin-bottom: 1.5rem;
+  line-height: 1.7;
+}
+
+.testimonial-slide .author {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent-green);
+}
+
+.testimonial-dots {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-bottom: 3rem;
+}
+
+.testimonial-dots .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.testimonial-dots .dot.active {
+  background: var(--accent-green);
+  box-shadow: var(--glow-green);
+}
+
+.stats-row {
+  display: flex;
+  justify-content: center;
+  gap: 4rem;
+  flex-wrap: wrap;
+}
+
+.stat-item {
+  text-align: center;
+}
+
+.stat-number {
+  font-family: var(--font-body);
+  font-size: 2.5rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  margin-top: 0.25rem;
+}
+
+/* ═══════════════════════════════════════════
+   PRICING
+   ═══════════════════════════════════════════ */
+#pricing {
+  background: var(--bg-surface);
+  padding: 6rem 2rem;
+}
+
+.pricing-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.pricing-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 3rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.toggle-switch {
+  width: 48px; height: 24px;
+  background: var(--border);
+  border-radius: 12px;
+  position: relative;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.toggle-switch.active {
+  background: var(--accent-green);
+}
+
+.toggle-switch .toggle-knob {
+  width: 20px; height: 20px;
+  background: var(--text-primary);
+  border-radius: 50%;
+  position: absolute;
+  top: 2px; left: 2px;
+  transition: var(--transition);
+}
+
+.toggle-switch.active .toggle-knob {
+  left: 26px;
+}
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  align-items: end;
+}
+
+@media (max-width: 800px) {
+  .pricing-grid { grid-template-columns: 1fr; }
+}
+
+.pricing-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2.5rem 2rem;
+  transition: var(--transition);
+  position: relative;
+  text-align: center;
+}
+
+.pricing-card:hover {
+  transform: translateY(-8px);
+  border-color: rgba(0,255,148,0.3);
+  box-shadow: var(--glow-green);
+}
+
+.pricing-card.featured {
+  border-color: var(--accent-green);
+  transform: translateY(-12px);
+  box-shadow: var(--glow-green);
+}
+
+.pricing-card.featured:hover {
+  transform: translateY(-20px);
+}
+
+.popular-badge {
+  position: absolute;
+  top: -12px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent-green);
+  color: var(--bg-base);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.3rem 1rem;
+  border-radius: 50px;
+  letter-spacing: 1px;
+}
+
+.pricing-card .plan-name {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent-green);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.pricing-card .plan-price {
+  font-size: 3rem;
+  font-weight: 800;
+  margin-bottom: 0.25rem;
+}
+
+.pricing-card .plan-price .currency {
+  font-size: 1.5rem;
+  vertical-align: top;
+  color: var(--text-muted);
+}
+
+.pricing-card .plan-period {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 2rem;
+}
+
+.pricing-card .plan-features {
+  text-align: left;
+  margin-bottom: 2rem;
+}
+
+.pricing-card .plan-features li {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  padding: 0.5rem 0;
+  border-bottom: 1px solid rgba(30,42,56,0.3);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pricing-card .plan-features li::before {
+  content: '✓';
+  color: var(--accent-green);
+  font-weight: 700;
+}
+
+.pricing-card .plan-btn {
+  width: 100%;
+  padding: 0.85rem;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.pricing-card .plan-btn.filled {
+  background: var(--accent-green);
+  color: var(--bg-base);
+}
+
+.pricing-card .plan-btn.outline {
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+}
+
+.pricing-card .plan-btn:hover {
+  box-shadow: var(--glow-green);
+  transform: translateY(-2px);
+}
+
+.discount-badge {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--accent-green);
+  margin-bottom: 0.5rem;
+}
+
+.discount-badge.show {
+  display: block;
+}
+
+/* ═══════════════════════════════════════════
+   CTA BANNER
+   ═══════════════════════════════════════════ */
+#cta-banner {
+  position: relative;
+  padding: 6rem 2rem;
+  text-align: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(255,59,59,0.05), rgba(8,11,15,1) 50%, rgba(0,255,148,0.05));
+}
+
+.cta-noise {
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+
+.cta-pulse {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(255,59,59,0.08), transparent 70%);
+  animation: ctaPulse 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes ctaPulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.cta-content {
+  position: relative;
+  z-index: 2;
+}
+
+.cta-content h2 {
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  font-weight: 800;
+  margin-bottom: 1.5rem;
+  letter-spacing: -0.5px;
+}
+
+.cta-urgency {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--accent-red);
+  margin-bottom: 2rem;
+  animation: pulse 2s infinite;
+}
+
+.cta-big-btn {
+  display: inline-block;
+  padding: 1rem 3rem;
+  background: var(--accent-green);
+  color: var(--bg-base);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 1.1rem;
+  border-radius: var(--radius);
+  transition: var(--transition);
+  animation: ctaFloat 3s ease-in-out infinite;
+}
+
+.cta-big-btn:hover {
+  box-shadow: 0 0 40px rgba(0,255,148,0.5);
+  transform: translateY(-4px) scale(1.03);
+}
+
+@keyframes ctaFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* ═══════════════════════════════════════════
+   FOOTER
+   ═══════════════════════════════════════════ */
+#footer {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  padding: 4rem 2rem 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.footer-circuit {
+  position: absolute;
+  inset: 0;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cpath d='M0 50h40M60 50h40M50 0v40M50 60v40' stroke='%2300FF94' stroke-width='0.5' fill='none'/%3E%3Ccircle cx='50' cy='50' r='3' fill='%2300FF94'/%3E%3C/svg%3E");
+  background-size: 100px 100px;
+  pointer-events: none;
+}
+
+.footer-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+.footer-top {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(4, 1fr);
+  gap: 2rem;
+  margin-bottom: 3rem;
+}
+
+@media (max-width: 800px) {
+  .footer-top { grid-template-columns: 1fr 1fr; }
+}
+
+.footer-brand .logo {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--accent-green);
+  margin-bottom: 1rem;
+}
+
+.footer-subscribe {
+  display: flex;
+  gap: 0;
+  margin-top: 1rem;
+}
+
+.footer-subscribe .terminal-input {
+  flex: 1;
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-right: none;
+  border-radius: var(--radius) 0 0 var(--radius);
+  padding: 0.6rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  outline: none;
+  transition: var(--transition);
+}
+
+.footer-subscribe .terminal-input::placeholder {
+  color: var(--text-muted);
+}
+
+.footer-subscribe .terminal-input:focus {
+  border-color: var(--accent-green);
+}
+
+.footer-subscribe .sub-btn {
+  background: var(--accent-green);
+  color: var(--bg-base);
+  padding: 0.6rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.footer-subscribe .sub-btn:hover {
+  box-shadow: var(--glow-green);
+}
+
+.footer-subscribe .sub-btn.sent {
+  background: transparent;
+  border: 1px solid var(--accent-green);
+  color: var(--accent-green);
+}
+
+.footer-col h4 {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+}
+
+.footer-col a {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  padding: 0.3rem 0;
+  transition: var(--transition);
+}
+
+.footer-col a:hover {
+  color: var(--accent-green);
+  transform: translateX(4px);
+}
+
+.footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.social-icons {
+  display: flex;
+  gap: 1rem;
+}
+
+.social-icons a {
+  color: var(--text-muted);
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+}
+
+.social-icons a:hover {
+  color: var(--accent-green);
+  transform: translateY(-2px);
+}
+
+/* ═══════════════════════════════════════════
+   PARTICLE BURST EFFECT
+   ═══════════════════════════════════════════ */
+.particle-burst {
+  position: fixed;
+  pointer-events: none;
+  z-index: 10000;
+}
+
+.burst-particle {
+  position: absolute;
+  width: 4px; height: 4px;
+  background: var(--accent-green);
+  border-radius: 50%;
+  animation: burstAnim 0.8s ease-out forwards;
+}
+
+@keyframes burstAnim {
+  0% { opacity: 1; transform: translate(0,0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0); }
+}
+
+/* ═══════════════════════════════════════════
+   RIPPLE EFFECT
+   ═══════════════════════════════════════════ */
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(0,255,148,0.3);
+  transform: scale(0);
+  animation: rippleAnim 0.6s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes rippleAnim {
+  to { transform: scale(4); opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════
+   LOADING SCREEN
+   ═══════════════════════════════════════════ */
+#loader {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-base);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 1rem;
+  transition: opacity 0.5s, visibility 0.5s;
+}
+
+#loader.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.loader-text {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--accent-green);
+}
+
+.loader-bar {
+  width: 200px; height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.loader-fill {
+  height: 100%;
+  background: var(--accent-green);
+  width: 0%;
+  animation: loaderFill 1.5s ease forwards;
+}
+
+@keyframes loaderFill {
+  to { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loader">
+  <div class="loader-text">NULLSHIELD // INITIALIZING SECURE CONNECTION...</div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+</div>
+
+<!-- Scanline Effects -->
+<div class="scanline-overlay"></div>
+<div class="scanline-sweep"></div>
+
+<!-- ═════════════ NAVIGATION ═════════════ -->
+<nav id="navbar">
+  <a href="#" class="nav-logo" id="nav-logo">NullShield<span class="cursor-blink">▋</span></a>
+  <ul class="nav-links">
+    <li><a href="#hero" class="nav-link">Home</a></li>
+    <li><a href="#platform" class="nav-link">Platform</a></li>
+    <li><a href="#services" class="nav-link">Services</a></li>
+    <li><a href="#pricing" class="nav-link">Pricing</a></li>
+    <li><a href="#threat-intel" class="nav-link">Intel</a></li>
+    <li><a href="#footer" class="nav-link">Contact</a></li>
+  </ul>
+  <div class="nav-actions">
+    <button class="btn-ghost" id="login-btn">Login</button>
+    <button class="btn-primary" id="demo-btn">Get Demo</button>
+  </div>
+  <div class="hamburger" id="hamburger" onclick="toggleMobile()">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobile-menu">
+  <a href="#hero" class="nav-link" onclick="toggleMobile()">Home</a>
+  <a href="#platform" class="nav-link" onclick="toggleMobile()">Platform</a>
+  <a href="#services" class="nav-link" onclick="toggleMobile()">Services</a>
+  <a href="#pricing" class="nav-link" onclick="toggleMobile()">Pricing</a>
+  <a href="#threat-intel" class="nav-link" onclick="toggleMobile()">Intel</a>
+  <a href="#footer" class="nav-link" onclick="toggleMobile()">Contact</a>
+  <button class="btn-ghost">Login</button>
+  <button class="btn-primary">Get Demo</button>
+</div>
+
+<!-- ═════════════ HERO ═════════════ -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hex-grid-bg"></div>
+
+  <div class="radar-container">
+    <canvas id="radar-canvas"></canvas>
+  </div>
+
+  <div class="hero-content">
+    <div class="hero-badge">
+      <span class="pulse-dot"></span>
+      THREAT LEVEL: ELEVATED — SYSTEMS ACTIVE
+    </div>
+
+    <h1 class="hero-headline" id="hero-headline">
+      <span class="word">Zero</span>
+      <span class="word">Trust.</span>
+      <br>
+      <span class="word accent-text">Zero</span>
+      <span class="word accent-text">Compromise.</span>
+    </h1>
+
+    <p class="hero-sub">
+      Enterprise-grade <span class="typewriter-text" id="typewriter"></span>
+    </p>
+
+    <p class="hero-counter">
+      <span class="count-num" id="hero-count">0</span> threats neutralized today
+    </p>
+
+    <div class="hero-ctas">
+      <button class="btn-primary" onclick="createRipple(event); createBurst(event)">Request Demo</button>
+      <button class="btn-ghost">View Platform</button>
+    </div>
+  </div>
+
+  <div class="scroll-indicator">
+    <span>Scroll</span>
+    <div class="scroll-arrow"></div>
+  </div>
+</section>
+
+<!-- ═════════════ THREAT TICKER ═════════════ -->
+<div id="threat-ticker">
+  <div class="ticker-track" id="ticker-track"></div>
+</div>
+
+<!-- ═════════════ THREAT INTELLIGENCE ═════════════ -->
+<section id="threat-intel">
+  <div class="threat-intel-inner">
+    <div class="reveal">
+      <div class="section-label">Threat Intelligence</div>
+      <h2 class="section-title">Real-Time Global Threat Map</h2>
+      <p class="section-desc">Monitor active threats across the globe with live telemetry, powered by our distributed sensor network spanning 194 countries.</p>
+    </div>
+    <div class="threat-grid reveal">
+      <div class="world-map-container">
+        <canvas id="world-map-canvas"></canvas>
+      </div>
+      <div class="threat-chart-container">
+        <canvas id="threat-chart"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ PLATFORM DASHBOARD ═════════════ -->
+<section id="platform">
+  <div class="platform-inner">
+    <div class="reveal">
+      <div class="section-label">Platform Preview</div>
+      <h2 class="section-title">Command Center at a Glance</h2>
+      <p class="section-desc">A unified security operations dashboard with real-time analytics, threat scoring, and automated response orchestration.</p>
+    </div>
+    <div class="dashboard-card reveal" id="dashboard-card">
+      <div class="card-scanline"></div>
+      <div class="dash-grid">
+        <div class="dash-panel">
+          <div class="dash-panel-title">Threat Breakdown</div>
+          <canvas id="donut-chart" height="200"></canvas>
+        </div>
+        <div class="dash-panel">
+          <div class="dash-panel-title">Incidents This Week</div>
+          <canvas id="bar-chart" height="200"></canvas>
+        </div>
+        <div class="dash-panel">
+          <div class="dash-panel-title">Active Alerts</div>
+          <div class="alert-list">
+            <div class="alert-item critical">
+              <span class="status-dot"></span>
+              <span>Ransomware variant detected — Endpoint #4421</span>
+            </div>
+            <div class="alert-item critical">
+              <span class="status-dot"></span>
+              <span>Brute force attempt — SSH Gateway</span>
+            </div>
+            <div class="alert-item warning">
+              <span class="status-dot"></span>
+              <span>Anomalous traffic — US-EAST-2 Subnet</span>
+            </div>
+            <div class="alert-item warning">
+              <span class="status-dot"></span>
+              <span>Expired certificate — api.internal.corp</span>
+            </div>
+            <div class="alert-item info">
+              <span class="status-dot"></span>
+              <span>Policy update deployed — ZTA v3.2.1</span>
+            </div>
+            <div class="alert-item info">
+              <span class="status-dot"></span>
+              <span>Scan complete — 0 critical findings</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dash-grid" style="margin-top:1.5rem;">
+        <div class="dash-panel">
+          <div class="dash-panel-title">System Resources</div>
+          <div class="meter-container">
+            <div class="meter-label"><span>CPU Usage</span><span id="cpu-val">0%</span></div>
+            <div class="meter-bar"><div class="meter-fill green" id="cpu-meter" style="width:0%"></div></div>
+          </div>
+          <div class="meter-container">
+            <div class="meter-label"><span>Memory</span><span id="mem-val">0%</span></div>
+            <div class="meter-bar"><div class="meter-fill cyan" id="mem-meter" style="width:0%"></div></div>
+          </div>
+          <div class="meter-container">
+            <div class="meter-label"><span>Network I/O</span><span id="net-val">0%</span></div>
+            <div class="meter-bar"><div class="meter-fill yellow" id="net-meter" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="dash-panel" style="grid-column: span 2;">
+          <div class="dash-panel-title">Response Time (ms)</div>
+          <canvas id="line-chart" height="120"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ SERVICES ═════════════ -->
+<section id="services">
+  <div class="services-inner">
+    <div class="reveal">
+      <div class="section-label">Services</div>
+      <h2 class="section-title">Full-Spectrum Cyber Defense</h2>
+      <p class="section-desc">Six pillars of protection engineered for the modern threat landscape. Every service is powered by AI-driven intelligence and 24/7 SOC coverage.</p>
+    </div>
+    <div class="services-grid">
+
+      <div class="service-card reveal" onclick="this.classList.toggle('flipped')">
+        <div class="card-front">
+          <div class="service-icon"><i data-lucide="shield-check" width="22" height="22"></i></div>
+          <h3>Endpoint Protection</h3>
+          <p>AI-powered EDR with behavioral analysis, real-time threat hunting, and automated containment across all endpoints.</p>
+          <span class="service-link">Learn More →</span>
+        </div>
+        <div class="card-back">
+          <h4>Key Capabilities</h4>
+          <ul>
+            <li>Real-time behavioral analysis engine</li>
+            <li>Automated threat containment & rollback</li>
+            <li>Fileless malware detection</li>
+            <li>USB & peripheral device control</li>
+            <li>Cross-platform: Windows, macOS, Linux</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="service-card reveal" onclick="this.classList.toggle('flipped')">
+        <div class="card-front">
+          <div class="service-icon"><i data-lucide="eye" width="22" height="22"></i></div>
+          <h3>SOC-as-a-Service</h3>
+          <p>24/7/365 security operations center with elite analysts monitoring your infrastructure and responding to incidents in real-time.</p>
+          <span class="service-link">Learn More →</span>
+        </div>
+        <div class="card-back">
+          <h4>Key Capabilities</h4>
+          <ul>
+            <li>24/7 security monitoring & triage</li>
+            <li>15-minute mean response time</li>
+            <li>SIEM log aggregation & correlation</li>
+            <li>Dedicated threat intelligence feed</li>
+            <li>Monthly executive security reports</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="service-card reveal" onclick="this.classList.toggle('flipped')">
+        <div class="card-front">
+          <div class="service-icon"><i data-lucide="lock" width="22" height="22"></i></div>
+          <h3>Zero Trust Architecture</h3>
+          <p>Identity-first security framework with continuous verification, micro-segmentation, and least-privilege access controls.</p>
+          <span class="service-link">Learn More →</span>
+        </div>
+        <div class="card-back">
+          <h4>Key Capabilities</h4>
+          <ul>
+            <li>Identity-aware proxy & SSO integration</li>
+            <li>Continuous device posture assessment</li>
+            <li>Dynamic micro-segmentation</li>
+            <li>Context-aware access policies</li>
+            <li>Zero standing privileges enforcement</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="service-card reveal" onclick="this.classList.toggle('flipped')">
+        <div class="card-front">
+          <div class="service-icon"><i data-lucide="crosshair" width="22" height="22"></i></div>
+          <h3>Penetration Testing</h3>
+          <p>Offensive security assessments by certified red team operators. Find vulnerabilities before threat actors do.</p>
+          <span class="service-link">Learn More →</span>
+        </div>
+        <div class="card-back">
+          <h4>Key Capabilities</h4>
+          <ul>
+            <li>Web, API, and mobile app testing</li>
+            <li>Network & infrastructure pentests</li>
+            <li>Social engineering campaigns</li>
+            <li>Red team / purple team exercises</li>
+            <li>Detailed remediation playbooks</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="service-card reveal" onclick="this.classList.toggle('flipped')">
+        <div class="card-front">
+          <div class="service-icon"><i data-lucide="cloud" width="22" height="22"></i></div>
+          <h3>Cloud Security</h3>
+          <p>Comprehensive cloud posture management for AWS, Azure, and GCP with misconfiguration detection and runtime protection.</p>
+          <span class="service-link">Learn More →</span>
+        </div>
+        <div class="card-back">
+          <h4>Key Capabilities</h4>
+          <ul>
+            <li>CSPM for AWS, Azure, GCP</li>
+            <li>Infrastructure-as-code scanning</li>
+            <li>Container & Kubernetes security</li>
+            <li>Cloud workload protection (CWPP)</li>
+            <li>Automated compliance mapping</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="service-card reveal" onclick="this.classList.toggle('flipped')">
+        <div class="card-front">
+          <div class="service-icon"><i data-lucide="file-check" width="22" height="22"></i></div>
+          <h3>Compliance & GRC</h3>
+          <p>Streamlined governance, risk, and compliance with automated evidence collection and continuous audit readiness.</p>
+          <span class="service-link">Learn More →</span>
+        </div>
+        <div class="card-back">
+          <h4>Key Capabilities</h4>
+          <ul>
+            <li>SOC 2, ISO 27001, HIPAA frameworks</li>
+            <li>Automated evidence collection</li>
+            <li>Risk register & treatment tracking</li>
+            <li>Vendor risk management portal</li>
+            <li>Real-time compliance dashboards</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ TRUST & SOCIAL PROOF ═════════════ -->
+<section id="trust">
+  <div class="trust-inner">
+    <div class="reveal" style="text-align:center;">
+      <div class="section-label" style="justify-content:center;">Trusted By</div>
+      <h2 class="section-title">Securing the World's Most Critical Infrastructure</h2>
+    </div>
+
+    <div class="logo-carousel reveal">
+      <div class="logo-track" id="logo-track">
+        <div class="logo-item">Lockheed Martin</div>
+        <div class="logo-item">JPMorgan Chase</div>
+        <div class="logo-item">Siemens AG</div>
+        <div class="logo-item">Palantir Technologies</div>
+        <div class="logo-item">Northrop Grumman</div>
+        <div class="logo-item">Goldman Sachs</div>
+        <div class="logo-item">Raytheon</div>
+        <div class="logo-item">Deutsche Bank</div>
+        <div class="logo-item">BAE Systems</div>
+        <div class="logo-item">Cisco Systems</div>
+        <!-- duplicated for seamless scroll -->
+        <div class="logo-item">Lockheed Martin</div>
+        <div class="logo-item">JPMorgan Chase</div>
+        <div class="logo-item">Siemens AG</div>
+        <div class="logo-item">Palantir Technologies</div>
+        <div class="logo-item">Northrop Grumman</div>
+        <div class="logo-item">Goldman Sachs</div>
+        <div class="logo-item">Raytheon</div>
+        <div class="logo-item">Deutsche Bank</div>
+        <div class="logo-item">BAE Systems</div>
+        <div class="logo-item">Cisco Systems</div>
+      </div>
+    </div>
+
+    <div class="compliance-badges reveal">
+      <div class="badge">
+        SOC 2 Type II
+        <span class="tooltip">Audited annually by Deloitte — Full compliance since 2019</span>
+      </div>
+      <div class="badge">
+        ISO 27001
+        <span class="tooltip">Certified ISMS covering all operational domains</span>
+      </div>
+      <div class="badge">
+        GDPR Compliant
+        <span class="tooltip">Full data processing compliance with EU regulations</span>
+      </div>
+      <div class="badge">
+        FedRAMP Authorized
+        <span class="tooltip">Moderate impact level — approved for federal use</span>
+      </div>
+      <div class="badge">
+        HIPAA
+        <span class="tooltip">BAA available — healthcare data protection certified</span>
+      </div>
+    </div>
+
+    <div class="testimonial-carousel reveal">
+      <div class="testimonial-track" id="testimonial-track">
+        <div class="testimonial-slide">
+          <blockquote>"NullShield detected and contained a zero-day ransomware variant that bypassed our previous EDR solution. Their SOC team had it neutralized in under 12 minutes."</blockquote>
+          <div class="author">— Sarah Chen, CISO at Meridian Financial Group</div>
+        </div>
+        <div class="testimonial-slide">
+          <blockquote>"Moving to NullShield's Zero Trust architecture reduced our attack surface by 73%. The implementation was seamless — zero downtime during migration."</blockquote>
+          <div class="author">— Marcus Rivera, VP Engineering at Apex Logistics</div>
+        </div>
+        <div class="testimonial-slide">
+          <blockquote>"The threat intelligence feed alone justifies the investment. We're seeing threats 48 hours before they hit mainstream detection systems."</blockquote>
+          <div class="author">— Dr. Ingrid Hoffmann, Director of Security at Nordic Pharma</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="testimonial-dots" id="testimonial-dots">
+      <span class="dot active" onclick="goToSlide(0)"></span>
+      <span class="dot" onclick="goToSlide(1)"></span>
+      <span class="dot" onclick="goToSlide(2)"></span>
+    </div>
+
+    <div class="stats-row reveal">
+      <div class="stat-item">
+        <div class="stat-number" data-target="99.97" data-suffix="%" data-decimal="2">0</div>
+        <div class="stat-label">Uptime SLA</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number" data-target="10" data-suffix="M+">0</div>
+        <div class="stat-label">Threats Blocked</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number" data-target="500" data-suffix="+">0</div>
+        <div class="stat-label">Enterprise Clients</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number" data-target="12" data-suffix="min">0</div>
+        <div class="stat-label">Mean Response Time</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ PRICING ═════════════ -->
+<section id="pricing">
+  <div class="pricing-inner">
+    <div class="reveal" style="text-align:center;">
+      <div class="section-label" style="justify-content:center;">Pricing</div>
+      <h2 class="section-title">Transparent, Scalable Security</h2>
+      <p class="section-desc" style="margin:0 auto 2rem;">Enterprise-grade protection with no hidden fees. Scale seamlessly as your infrastructure grows.</p>
+    </div>
+
+    <div class="pricing-toggle reveal">
+      <span id="monthly-label" style="color:var(--accent-green)">Monthly</span>
+      <div class="toggle-switch" id="pricing-toggle" onclick="togglePricing()">
+        <div class="toggle-knob"></div>
+      </div>
+      <span id="annual-label">Annual <span style="color:var(--accent-green);font-size:0.75rem;">(save 20%)</span></span>
+    </div>
+
+    <div class="pricing-grid reveal">
+      <div class="pricing-card" id="price-starter">
+        <div class="plan-name">Starter</div>
+        <div class="discount-badge" id="discount-starter">20% OFF — Annual</div>
+        <div class="plan-price"><span class="currency">$</span><span class="price-value" data-monthly="499" data-annual="399">499</span></div>
+        <div class="plan-period">per month / up to 100 endpoints</div>
+        <ul class="plan-features">
+          <li>Endpoint Detection & Response</li>
+          <li>Cloud Security Posture Mgmt</li>
+          <li>8×5 SOC Monitoring</li>
+          <li>Quarterly Vulnerability Scans</li>
+          <li>Email & Chat Support</li>
+        </ul>
+        <button class="plan-btn outline" onclick="createBurst(event)">Get Started</button>
+      </div>
+
+      <div class="pricing-card featured" id="price-enterprise">
+        <div class="popular-badge">MOST POPULAR</div>
+        <div class="plan-name">Enterprise</div>
+        <div class="discount-badge" id="discount-enterprise">20% OFF — Annual</div>
+        <div class="plan-price"><span class="currency">$</span><span class="price-value" data-monthly="1299" data-annual="1039">1,299</span></div>
+        <div class="plan-period">per month / unlimited endpoints</div>
+        <ul class="plan-features">
+          <li>Everything in Starter</li>
+          <li>24/7 SOC + Dedicated Analyst</li>
+          <li>Zero Trust Architecture</li>
+          <li>Monthly Pen Testing</li>
+          <li>SIEM Integration & Custom Rules</li>
+          <li>Incident Response Retainer</li>
+        </ul>
+        <button class="plan-btn filled" onclick="createBurst(event)">Get Started</button>
+      </div>
+
+      <div class="pricing-card" id="price-gov">
+        <div class="plan-name">Government</div>
+        <div class="discount-badge" id="discount-gov">20% OFF — Annual</div>
+        <div class="plan-price"><span class="currency">$</span><span class="price-value" data-monthly="2499" data-annual="1999">2,499</span></div>
+        <div class="plan-period">per month / FedRAMP authorized</div>
+        <ul class="plan-features">
+          <li>Everything in Enterprise</li>
+          <li>FedRAMP Moderate Compliance</li>
+          <li>ITAR / CMMC Level 3 Support</li>
+          <li>Dedicated On-prem Deployment</li>
+          <li>Red Team Exercises (Quarterly)</li>
+          <li>Executive Threat Briefings</li>
+          <li>24/7 Priority Hotline</li>
+        </ul>
+        <button class="plan-btn outline" onclick="createBurst(event)">Contact Sales</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ CTA BANNER ═════════════ -->
+<section id="cta-banner">
+  <div class="cta-noise"></div>
+  <div class="cta-pulse"></div>
+  <div class="cta-content reveal">
+    <h2>Your perimeter is already being tested.</h2>
+    <div class="cta-urgency">
+      ⚠ <span id="breach-count">23</span> companies breached in the last hour
+    </div>
+    <a href="#" class="cta-big-btn" onclick="createBurst(event)">Get Protected Now</a>
+  </div>
+</section>
+
+<!-- ═════════════ FOOTER ═════════════ -->
+<footer id="footer">
+  <div class="footer-circuit"></div>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="logo">NullShield<span class="cursor-blink" style="font-weight:300;">▋</span></div>
+        <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem;max-width:280px;">Enterprise cybersecurity platform built for zero trust environments. Protecting critical infrastructure since 2018.</p>
+        <div class="footer-subscribe">
+          <input type="email" class="terminal-input" placeholder="> enter your email_" id="email-input">
+          <button class="sub-btn" id="sub-btn" onclick="handleSubscribe()">SUBSCRIBE</button>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="#">Endpoint Protection</a>
+        <a href="#">Cloud Security</a>
+        <a href="#">Zero Trust</a>
+        <a href="#">Threat Intel</a>
+        <a href="#">API Access</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="#">About Us</a>
+        <a href="#">Careers</a>
+        <a href="#">Press Kit</a>
+        <a href="#">Partners</a>
+        <a href="#">Contact</a>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <a href="#">Documentation</a>
+        <a href="#">Blog</a>
+        <a href="#">Whitepapers</a>
+        <a href="#">Webinars</a>
+        <a href="#">Status Page</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Cookie Policy</a>
+        <a href="#">DPA</a>
+        <a href="#">Bug Bounty</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 NullShield Inc. All rights reserved. // SEC-CLEAR</span>
+      <div class="social-icons">
+        <a href="#" aria-label="Twitter"><i data-lucide="twitter" width="16" height="16"></i></a>
+        <a href="#" aria-label="GitHub"><i data-lucide="github" width="16" height="16"></i></a>
+        <a href="#" aria-label="LinkedIn"><i data-lucide="linkedin" width="16" height="16"></i></a>
+        <a href="#" aria-label="YouTube"><i data-lucide="youtube" width="16" height="16"></i></a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════
+     JAVASCRIPT — ALL FUNCTIONALITY
+     ═══════════════════════════════════════════════════ -->
+<script>
+// ─────────────────────────────────────────
+// GLOBALS
+// ─────────────────────────────────────────
+let mouseX = window.innerWidth / 2;
+let mouseY = window.innerHeight / 2;
+document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+
+// ─────────────────────────────────────────
+// LOADER
+// ─────────────────────────────────────────
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+    initAll();
+  }, 1800);
+});
+
+function initAll() {
+  initHeroCanvas();
+  initRadar();
+  initHeroText();
+  initTypewriter();
+  initHeroCounter();
+  initTicker();
+  initScrollReveal();
+  initNavScroll();
+  initDashboardTilt();
+  initDashboardCharts();
+  initDashboardMeters();
+  initThreatChart();
+  initWorldMap();
+  initTestimonials();
+  initStatCounters();
+  initAntigravityPhysics();
+  lucide.createIcons();
+}
+
+// ─────────────────────────────────────────
+// HERO PARTICLE CANVAS
+// ─────────────────────────────────────────
+function initHeroCanvas() {
+  const canvas = document.getElementById('hero-canvas');
+  const ctx = canvas.getContext('2d');
+  let w, h, particles = [];
+
+  function resize() {
+    w = canvas.width = canvas.offsetWidth;
+    h = canvas.height = canvas.offsetHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  class Particle {
+    constructor() {
+      this.reset();
+    }
+    reset() {
+      this.x = Math.random() * w;
+      this.y = Math.random() * h;
+      this.vx = (Math.random() - 0.5) * 0.3;
+      this.vy = (Math.random() - 0.5) * 0.3 - 0.15; // slight upward drift (antigravity)
+      this.size = Math.random() * 2 + 0.5;
+      this.alpha = Math.random() * 0.5 + 0.1;
+      this.color = Math.random() > 0.7 ? '#00FF94' : (Math.random() > 0.5 ? '#00CFFF' : '#1E2A38');
+    }
+    update() {
+      // Antigravity: slight upward pull
+      this.vy -= 0.002;
+      // Cursor attraction
+      const dx = mouseX - this.x;
+      const dy = mouseY - this.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 200) {
+        this.vx += dx * 0.00003;
+        this.vy += dy * 0.00003;
+      }
+      // Friction
+      this.vx *= 0.995;
+      this.vy *= 0.995;
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.x < 0 || this.x > w || this.y < 0 || this.y > h) this.reset();
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = this.color;
+      ctx.globalAlpha = this.alpha;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  const count = Math.min(120, Math.floor(w * h / 8000));
+  for (let i = 0; i < count; i++) particles.push(new Particle());
+
+  // Draw connections
+  function drawConnections() {
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(0,255,148,${0.06 * (1 - dist / 120)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => { p.update(); p.draw(); });
+    drawConnections();
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  // Click repulsion
+  canvas.addEventListener('click', e => {
+    const cx = e.offsetX, cy = e.offsetY;
+    particles.forEach(p => {
+      const dx = p.x - cx;
+      const dy = p.y - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 150) {
+        p.vx += (dx / dist) * 3;
+        p.vy += (dy / dist) * 3;
+      }
+    });
+  });
+}
+
+// ─────────────────────────────────────────
+// RADAR
+// ─────────────────────────────────────────
+function initRadar() {
+  const canvas = document.getElementById('radar-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = 400; canvas.height = 400;
+  const cx = 200, cy = 200, r = 150;
+  let angle = 0;
+
+  // Random blips
+  const blips = [];
+  for (let i = 0; i < 8; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const d = Math.random() * r * 0.85 + r * 0.1;
+    blips.push({ x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, alpha: 0, lifetime: Math.random() * 100 + 50 });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, 400, 400);
+
+    // Rings
+    for (let i = 1; i <= 3; i++) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * i / 3, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(0,255,148,0.12)';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+    }
+
+    // Cross
+    ctx.beginPath();
+    ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy);
+    ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r);
+    ctx.strokeStyle = 'rgba(0,255,148,0.08)';
+    ctx.stroke();
+
+    // Sweep
+    const grad = ctx.createConicalGradient ? null : null;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, angle - 0.5, angle, false);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(0,255,148,0.15)';
+    ctx.fill();
+
+    // Sweep line
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
+    ctx.strokeStyle = 'rgba(0,255,148,0.6)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Blips
+    blips.forEach(b => {
+      const blipAngle = Math.atan2(b.y - cy, b.x - cx);
+      let diff = angle - blipAngle;
+      if (diff < 0) diff += Math.PI * 2;
+      if (diff < 0.5) b.alpha = 1;
+      b.alpha *= 0.98;
+      if (b.alpha > 0.05) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(0,255,148,${b.alpha})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(0,255,148,${b.alpha * 0.3})`;
+        ctx.fill();
+      }
+    });
+
+    // Center dot
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,255,148,0.8)';
+    ctx.fill();
+
+    angle += 0.02;
+    if (angle > Math.PI * 2) angle -= Math.PI * 2;
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// ─────────────────────────────────────────
+// HERO TEXT ANIMATION
+// ─────────────────────────────────────────
+function initHeroText() {
+  const words = document.querySelectorAll('#hero-headline .word');
+  words.forEach((word, i) => {
+    setTimeout(() => word.classList.add('visible'), 500 + i * 150);
+  });
+}
+
+// ─────────────────────────────────────────
+// TYPEWRITER
+// ─────────────────────────────────────────
+function initTypewriter() {
+  const el = document.getElementById('typewriter');
+  const phrases = ['Threat Detection', 'Incident Response', 'Real-Time Intel', 'Zero Trust Access', 'Cloud Protection'];
+  let pi = 0, ci = 0, deleting = false;
+
+  function type() {
+    const current = phrases[pi];
+    if (!deleting) {
+      el.textContent = current.substring(0, ci + 1);
+      ci++;
+      if (ci === current.length) {
+        setTimeout(() => { deleting = true; type(); }, 2000);
+        return;
+      }
+    } else {
+      el.textContent = current.substring(0, ci - 1);
+      ci--;
+      if (ci === 0) {
+        deleting = false;
+        pi = (pi + 1) % phrases.length;
+      }
+    }
+    setTimeout(type, deleting ? 40 : 80);
+  }
+  setTimeout(type, 800);
+}
+
+// ─────────────────────────────────────────
+// HERO COUNTER
+// ─────────────────────────────────────────
+function initHeroCounter() {
+  const el = document.getElementById('hero-count');
+  let target = 14203;
+  let current = 0;
+  const step = Math.ceil(target / 80);
+  function count() {
+    current += step;
+    if (current >= target) { current = target; el.textContent = current.toLocaleString(); incrementLive(); return; }
+    el.textContent = current.toLocaleString();
+    requestAnimationFrame(count);
+  }
+  setTimeout(count, 1200);
+
+  function incrementLive() {
+    setInterval(() => {
+      target += Math.floor(Math.random() * 3) + 1;
+      el.textContent = target.toLocaleString();
+    }, 3000);
+  }
+}
+
+// ─────────────────────────────────────────
+// THREAT TICKER
+// ─────────────────────────────────────────
+function initTicker() {
+  const threats = [
+    { color: 'dot-red', text: 'Ransomware blocked — Lagos, NG — 1s ago' },
+    { color: 'dot-yellow', text: 'Port scan detected — Frankfurt, DE — 3s ago' },
+    { color: 'dot-red', text: 'Phishing attempt quarantined — New York, US — 5s ago' },
+    { color: 'dot-green', text: 'Malware signature updated — Global — 8s ago' },
+    { color: 'dot-red', text: 'DDoS mitigated — Tokyo, JP — 12s ago' },
+    { color: 'dot-yellow', text: 'Suspicious login — São Paulo, BR — 15s ago' },
+    { color: 'dot-red', text: 'Zero-day exploit blocked — London, UK — 20s ago' },
+    { color: 'dot-green', text: 'Firewall rules deployed — Singapore, SG — 22s ago' },
+    { color: 'dot-yellow', text: 'Credential stuffing detected — Mumbai, IN — 28s ago' },
+    { color: 'dot-red', text: 'C2 callback intercepted — Seoul, KR — 30s ago' },
+  ];
+
+  const track = document.getElementById('ticker-track');
+  const icons = { 'dot-red': '🔴', 'dot-yellow': '🟡', 'dot-green': '🟢' };
+
+  // Duplicate for seamless scroll
+  const items = [...threats, ...threats];
+  track.innerHTML = items.map(t =>
+    `<div class="ticker-item"><span class="${t.color}">${icons[t.color]}</span> ${t.text}</div>`
+  ).join('');
+}
+
+// ─────────────────────────────────────────
+// NAV SCROLL
+// ─────────────────────────────────────────
+function initNavScroll() {
+  const nav = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 50) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  });
+}
+
+// ─────────────────────────────────────────
+// MOBILE MENU
+// ─────────────────────────────────────────
+function toggleMobile() {
+  document.getElementById('mobile-menu').classList.toggle('active');
+}
+
+// ─────────────────────────────────────────
+// SCROLL REVEAL (IntersectionObserver)
+// ─────────────────────────────────────────
+function initScrollReveal() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+}
+
+// ─────────────────────────────────────────
+// DASHBOARD TILT (antigravity-style)
+// ─────────────────────────────────────────
+function initDashboardTilt() {
+  const card = document.getElementById('dashboard-card');
+  if (!card) return;
+
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    card.style.transform = `perspective(1000px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg)`;
+  });
+
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)';
+  });
+}
+
+// ─────────────────────────────────────────
+// DASHBOARD CHARTS (Chart.js)
+// ─────────────────────────────────────────
+function initDashboardCharts() {
+  // Donut
+  new Chart(document.getElementById('donut-chart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Malware', 'Phishing', 'DDoS', 'Insider', 'Ransomware', 'Other'],
+      datasets: [{
+        data: [32, 24, 18, 10, 12, 4],
+        backgroundColor: ['#FF3B3B', '#FFD93D', '#00CFFF', '#6366f1', '#00FF94', '#334155'],
+        borderColor: '#111820',
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '65%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: '#4A5568', font: { family: "'JetBrains Mono'", size: 10 }, padding: 12 }
+        }
+      }
+    }
+  });
+
+  // Bar
+  new Chart(document.getElementById('bar-chart'), {
+    type: 'bar',
+    data: {
+      labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      datasets: [{
+        label: 'Incidents',
+        data: [42, 38, 56, 47, 63, 29, 34],
+        backgroundColor: 'rgba(0,255,148,0.3)',
+        borderColor: '#00FF94',
+        borderWidth: 1,
+        borderRadius: 3
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        x: { grid: { color: 'rgba(30,42,56,0.3)' }, ticks: { color: '#4A5568', font: { family: "'JetBrains Mono'", size: 10 } } },
+        y: { grid: { color: 'rgba(30,42,56,0.3)' }, ticks: { color: '#4A5568', font: { family: "'JetBrains Mono'", size: 10 } } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // Line chart (response time)
+  const lineCtx = document.getElementById('line-chart');
+  const lineData = Array.from({ length: 20 }, () => Math.floor(Math.random() * 30) + 10);
+  const lineChart = new Chart(lineCtx, {
+    type: 'line',
+    data: {
+      labels: lineData.map((_, i) => ''),
+      datasets: [{
+        data: lineData,
+        borderColor: '#00CFFF',
+        backgroundColor: 'rgba(0,207,255,0.05)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        borderWidth: 1.5
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        x: { display: false },
+        y: { grid: { color: 'rgba(30,42,56,0.3)' }, ticks: { color: '#4A5568', font: { size: 9 } } }
+      },
+      plugins: { legend: { display: false } },
+      animation: { duration: 500 }
+    }
+  });
+
+  // Update line chart every 2s
+  setInterval(() => {
+    lineChart.data.datasets[0].data.shift();
+    lineChart.data.datasets[0].data.push(Math.floor(Math.random() * 30) + 10);
+    lineChart.update('none');
+  }, 2000);
+}
+
+// ─────────────────────────────────────────
+// DASHBOARD METERS
+// ─────────────────────────────────────────
+function initDashboardMeters() {
+  const meters = [
+    { id: 'cpu-meter', valId: 'cpu-val', target: 67 },
+    { id: 'mem-meter', valId: 'mem-val', target: 54 },
+    { id: 'net-meter', valId: 'net-val', target: 38 }
+  ];
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        meters.forEach(m => {
+          const el = document.getElementById(m.id);
+          const valEl = document.getElementById(m.valId);
+          setTimeout(() => {
+            el.style.width = m.target + '%';
+            valEl.textContent = m.target + '%';
+          }, 300);
+        });
+        observer.disconnect();
+      }
+    });
+  }, { threshold: 0.3 });
+
+  observer.observe(document.getElementById('dashboard-card'));
+
+  // Fluctuate meters
+  setInterval(() => {
+    meters.forEach(m => {
+      const delta = (Math.random() - 0.5) * 6;
+      m.target = Math.max(20, Math.min(92, m.target + delta));
+      const el = document.getElementById(m.id);
+      const valEl = document.getElementById(m.valId);
+      el.style.width = Math.round(m.target) + '%';
+      valEl.textContent = Math.round(m.target) + '%';
+    });
+  }, 3000);
+}
+
+// ─────────────────────────────────────────
+// THREAT LINE CHART (Threat Intel section)
+// ─────────────────────────────────────────
+function initThreatChart() {
+  const ctx = document.getElementById('threat-chart');
+  const data = Array.from({ length: 24 }, () => Math.floor(Math.random() * 500) + 100);
+  const chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: Array.from({ length: 24 }, (_, i) => `${i}:00`),
+      datasets: [{
+        label: 'Threats Detected',
+        data: data,
+        borderColor: '#FF3B3B',
+        backgroundColor: 'rgba(255,59,59,0.08)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 2,
+        pointBackgroundColor: '#FF3B3B',
+        borderWidth: 1.5
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        x: { grid: { color: 'rgba(30,42,56,0.3)' }, ticks: { color: '#4A5568', font: { family: "'JetBrains Mono'", size: 9 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+        y: { grid: { color: 'rgba(30,42,56,0.3)' }, ticks: { color: '#4A5568', font: { family: "'JetBrains Mono'", size: 9 } } }
+      },
+      plugins: { legend: { labels: { color: '#4A5568', font: { family: "'JetBrains Mono'", size: 10 } } } },
+      animation: { duration: 500 }
+    }
+  });
+
+  setInterval(() => {
+    chart.data.datasets[0].data.shift();
+    chart.data.datasets[0].data.push(Math.floor(Math.random() * 500) + 100);
+    chart.update('none');
+  }, 3000);
+}
+
+// ─────────────────────────────────────────
+// WORLD MAP (Canvas)
+// ─────────────────────────────────────────
+function initWorldMap() {
+  const canvas = document.getElementById('world-map-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth;
+  canvas.height = 280;
+
+  const w = canvas.width, h = canvas.height;
+
+  // Simplified world outline - draw as connected dots
+  const continentDots = [];
+  // Generate random land-ish points
+  const regions = [
+    // North America
+    { cx: w * 0.2, cy: h * 0.3, spread: 60, count: 30 },
+    // South America
+    { cx: w * 0.25, cy: h * 0.65, spread: 30, count: 20 },
+    // Europe
+    { cx: w * 0.5, cy: h * 0.25, spread: 25, count: 20 },
+    // Africa
+    { cx: w * 0.5, cy: h * 0.55, spread: 30, count: 25 },
+    // Asia
+    { cx: w * 0.7, cy: h * 0.3, spread: 50, count: 35 },
+    // Australia
+    { cx: w * 0.8, cy: h * 0.7, spread: 20, count: 12 },
+  ];
+
+  regions.forEach(r => {
+    for (let i = 0; i < r.count; i++) {
+      continentDots.push({
+        x: r.cx + (Math.random() - 0.5) * r.spread * 2,
+        y: r.cy + (Math.random() - 0.5) * r.spread * 1.2
+      });
+    }
+  });
+
+  // Threat dots at specific locations
+  const threatDots = [
+    { x: w * 0.47, y: h * 0.57, label: 'Lagos, NG', type: 'critical' },
+    { x: w * 0.51, y: h * 0.22, label: 'Frankfurt, DE', type: 'warning' },
+    { x: w * 0.18, y: h * 0.28, label: 'New York, US', type: 'critical' },
+    { x: w * 0.78, y: h * 0.27, label: 'Tokyo, JP', type: 'critical' },
+    { x: w * 0.27, y: h * 0.55, label: 'São Paulo, BR', type: 'warning' },
+    { x: w * 0.55, y: h * 0.3, label: 'Moscow, RU', type: 'critical' },
+    { x: w * 0.72, y: h * 0.4, label: 'Mumbai, IN', type: 'warning' },
+    { x: w * 0.83, y: h * 0.25, label: 'Seoul, KR', type: 'critical' },
+  ];
+
+  let frame = 0;
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+
+    // Draw continental dots
+    continentDots.forEach(d => {
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, 1.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,255,148,0.15)';
+      ctx.fill();
+    });
+
+    // Draw grid lines
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, h * i / 5);
+      ctx.lineTo(w, h * i / 5);
+      ctx.strokeStyle = 'rgba(30,42,56,0.2)';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+    }
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(w * i / 7, 0);
+      ctx.lineTo(w * i / 7, h);
+      ctx.strokeStyle = 'rgba(30,42,56,0.2)';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+    }
+
+    // Draw threat dots
+    threatDots.forEach((t, i) => {
+      const pulseScale = 1 + Math.sin(frame * 0.03 + i) * 0.5;
+      const color = t.type === 'critical' ? '255,59,59' : '255,217,61';
+
+      // Glow
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 12 * pulseScale, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${color},${0.08 * pulseScale})`;
+      ctx.fill();
+
+      // Ring
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 6 * pulseScale, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${color},${0.3})`;
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+
+      // Dot with micro-float (antigravity)
+      const floatY = Math.sin(frame * 0.02 + i * 2) * 2;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y + floatY, 3, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${color},0.9)`;
+      ctx.fill();
+    });
+
+    frame++;
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// ─────────────────────────────────────────
+// TESTIMONIALS
+// ─────────────────────────────────────────
+let currentSlide = 0;
+const totalSlides = 3;
+
+function initTestimonials() {
+  autoRotateTestimonials();
+}
+
+function goToSlide(n) {
+  currentSlide = n;
+  const track = document.getElementById('testimonial-track');
+  track.style.transform = `translateX(-${n * 100}%)`;
+  document.querySelectorAll('#testimonial-dots .dot').forEach((d, i) => {
+    d.classList.toggle('active', i === n);
+  });
+}
+
+function autoRotateTestimonials() {
+  setInterval(() => {
+    currentSlide = (currentSlide + 1) % totalSlides;
+    goToSlide(currentSlide);
+  }, 5000);
+}
+
+// ─────────────────────────────────────────
+// STAT COUNTERS
+// ─────────────────────────────────────────
+function initStatCounters() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const el = entry.target;
+        const target = parseFloat(el.dataset.target);
+        const suffix = el.dataset.suffix || '';
+        const decimals = parseInt(el.dataset.decimal) || 0;
+        let current = 0;
+        const duration = 2000;
+        const startTime = performance.now();
+
+        function animate(time) {
+          const elapsed = time - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3); // easeOutCubic
+          current = target * eased;
+          el.textContent = current.toFixed(decimals) + suffix;
+          if (progress < 1) requestAnimationFrame(animate);
+        }
+        requestAnimationFrame(animate);
+        observer.unobserve(el);
+      }
+    });
+  }, { threshold: 0.5 });
+
+  document.querySelectorAll('.stat-number').forEach(el => observer.observe(el));
+}
+
+// ─────────────────────────────────────────
+// PRICING TOGGLE
+// ─────────────────────────────────────────
+let isAnnual = false;
+
+function togglePricing() {
+  isAnnual = !isAnnual;
+  const toggle = document.getElementById('pricing-toggle');
+  toggle.classList.toggle('active', isAnnual);
+
+  document.getElementById('monthly-label').style.color = isAnnual ? 'var(--text-muted)' : 'var(--accent-green)';
+  document.getElementById('annual-label').style.color = isAnnual ? 'var(--accent-green)' : '';
+
+  document.querySelectorAll('.price-value').forEach(el => {
+    const monthly = el.dataset.monthly;
+    const annual = el.dataset.annual;
+    el.textContent = isAnnual ? Number(annual).toLocaleString() : Number(monthly).toLocaleString();
+  });
+
+  document.querySelectorAll('.discount-badge').forEach(el => {
+    el.classList.toggle('show', isAnnual);
+  });
+}
+
+// ─────────────────────────────────────────
+// SUBSCRIBE
+// ─────────────────────────────────────────
+function handleSubscribe() {
+  const btn = document.getElementById('sub-btn');
+  const input = document.getElementById('email-input');
+  if (input.value && input.value.includes('@')) {
+    btn.textContent = 'Encrypted & sent ✓';
+    btn.classList.add('sent');
+    input.value = '';
+    setTimeout(() => {
+      btn.textContent = 'SUBSCRIBE';
+      btn.classList.remove('sent');
+    }, 3000);
+  }
+}
+
+// ─────────────────────────────────────────
+// CLICK RIPPLE
+// ─────────────────────────────────────────
+function createRipple(e) {
+  const btn = e.currentTarget;
+  const ripple = document.createElement('span');
+  ripple.classList.add('ripple');
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  ripple.style.width = ripple.style.height = size + 'px';
+  ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+  ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+  btn.style.position = 'relative';
+  btn.style.overflow = 'hidden';
+  btn.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 600);
+}
+
+// ─────────────────────────────────────────
+// PARTICLE BURST
+// ─────────────────────────────────────────
+function createBurst(e) {
+  const burst = document.createElement('div');
+  burst.classList.add('particle-burst');
+  burst.style.left = e.clientX + 'px';
+  burst.style.top = e.clientY + 'px';
+  for (let i = 0; i < 16; i++) {
+    const p = document.createElement('div');
+    p.classList.add('burst-particle');
+    const angle = (Math.PI * 2 * i) / 16;
+    const dist = 40 + Math.random() * 60;
+    p.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+    p.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+    p.style.background = Math.random() > 0.5 ? '#00FF94' : '#00CFFF';
+    burst.appendChild(p);
+  }
+  document.body.appendChild(burst);
+  setTimeout(() => burst.remove(), 900);
+}
+
+// ─────────────────────────────────────────
+// BREACH COUNTER (CTA)
+// ─────────────────────────────────────────
+setInterval(() => {
+  const el = document.getElementById('breach-count');
+  if (el) {
+    let v = parseInt(el.textContent);
+    v += Math.floor(Math.random() * 3) + 1;
+    el.textContent = v;
+  }
+}, 5000);
+
+// ─────────────────────────────────────────
+// ANTIGRAVITY PHYSICS ENGINE (Custom)
+// ─────────────────────────────────────────
+function initAntigravityPhysics() {
+  // Nav link magnetic effect
+  document.querySelectorAll('.nav-link').forEach(link => {
+    link.addEventListener('mousemove', e => {
+      const rect = link.getBoundingClientRect();
+      const x = e.clientX - rect.left - rect.width / 2;
+      const y = e.clientY - rect.top - rect.height / 2;
+      link.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+    });
+    link.addEventListener('mouseleave', () => {
+      link.style.transform = 'translate(0, 0)';
+    });
+  });
+
+  // Service cards tilt
+  document.querySelectorAll('.service-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      if (card.classList.contains('flipped')) return;
+      const rect = card.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      card.style.transform = `translateY(-8px) perspective(600px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      if (!card.classList.contains('flipped')) {
+        card.style.transform = '';
+      }
+    });
+  });
+
+  // Pricing cards levitation
+  document.querySelectorAll('.pricing-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const rect = card.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      const base = card.classList.contains('featured') ? -20 : -8;
+      card.style.transform = `translateY(${base}px) perspective(600px) rotateY(${x * 5}deg) rotateX(${-y * 5}deg)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = card.classList.contains('featured') ? 'translateY(-12px)' : '';
+    });
+  });
+
+  // Badge float
+  document.querySelectorAll('.badge').forEach((badge, i) => {
+    const baseY = Math.sin(i) * 3;
+    let frame = i * 30;
+    function float() {
+      frame++;
+      const y = Math.sin(frame * 0.02) * 3 + baseY;
+      badge.style.transform = `translateY(${y}px)`;
+      requestAnimationFrame(float);
+    }
+    float();
+  });
+
+  // Footer links sway
+  document.querySelectorAll('.footer-col a').forEach(link => {
+    link.addEventListener('mouseenter', () => {
+      link.style.transform = 'translateX(4px)';
+    });
+    link.addEventListener('mouseleave', () => {
+      link.style.transform = '';
+    });
+  });
+
+  // Social icons magnetic
+  document.querySelectorAll('.social-icons a').forEach(icon => {
+    icon.addEventListener('mousemove', e => {
+      const rect = icon.getBoundingClientRect();
+      const x = e.clientX - rect.left - rect.width / 2;
+      const y = e.clientY - rect.top - rect.height / 2;
+      icon.style.transform = `translate(${x * 0.4}px, ${y * 0.4}px)`;
+    });
+    icon.addEventListener('mouseleave', () => {
+      icon.style.transform = '';
+    });
+  });
+
+  // CTA button continuous float is already handled by CSS animation
+
+  // Stats float-in enhancement — handled by counter animation
+
+  // Hex grid parallax
+  const hexBg = document.querySelector('.hex-grid-bg');
+  if (hexBg) {
+    window.addEventListener('scroll', () => {
+      const scrollY = window.scrollY;
+      hexBg.style.transform = `translateY(${scrollY * 0.3}px)`;
+    });
+  }
+}
+</script>
+</body>
+</html>
